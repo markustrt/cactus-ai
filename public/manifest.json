@@ -1,0 +1,34 @@
+{
+  "name": "Cactus AI",
+  "short_name": "Cactus",
+  "description": "AI-powered personal performance operating system.",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#050805",
+  "theme_color": "#050805",
+  "categories": ["productivity", "health", "utilities"],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Focus Mode",
+      "short_name": "Focus",
+      "url": "/focus",
+      "description": "Start a focus session"
+    },
+    {
+      "name": "AI Planner",
+      "short_name": "Plan",
+      "url": "/planner",
+      "description": "Generate a daily plan"
+    }
+  ]
+}
