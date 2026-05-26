@@ -32,17 +32,25 @@ export function OnboardingScreen({ profile }: { profile: Profile }) {
     setSaving(true);
     setError(null);
 
-    const { error: updateError } = await supabase
-      .from("profiles")
-      .update({
-        full_name: fullName.trim() || null,
-        energy_baseline: energy,
-        focus_goal: focusGoal.trim() || null,
-        preferred_session_minutes: sessionMinutes,
-        onboarding_completed: true,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", profile.id);
+    let updateError: { message: string } | null = null;
+
+    try {
+      const result = await supabase
+        .from("profiles")
+        .update({
+          full_name: fullName.trim() || null,
+          energy_baseline: energy,
+          focus_goal: focusGoal.trim() || null,
+          preferred_session_minutes: sessionMinutes,
+          onboarding_completed: true,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", profile.id);
+
+      updateError = result.error;
+    } catch {
+      updateError = { message: "Unable to save setup." };
+    }
 
     setSaving(false);
 

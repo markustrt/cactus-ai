@@ -58,17 +58,31 @@ export function TasksScreen({
     setSaving(true);
     setError(null);
 
-    const request = selectedTask
-      ? supabase
-          .from("tasks")
-          .update(taskToUpdate(input))
-          .eq("id", selectedTask.id)
-          .eq("user_id", userId)
-          .select(taskSelect)
-          .single()
-      : supabase.from("tasks").insert(taskToInsert(input, userId)).select(taskSelect).single();
+    let result: { data: unknown; error: { message: string } | null } | null = null;
 
-    const { data, error: requestError } = await request;
+    try {
+      result = await (selectedTask
+        ? supabase
+            .from("tasks")
+            .update(taskToUpdate(input))
+            .eq("id", selectedTask.id)
+            .eq("user_id", userId)
+            .select(taskSelect)
+            .single()
+        : supabase.from("tasks").insert(taskToInsert(input, userId)).select(taskSelect).single());
+    } catch {
+      setSaving(false);
+      setError("Unable to save task.");
+      return;
+    }
+
+    if (!result) {
+      setSaving(false);
+      setError("Unable to save task.");
+      return;
+    }
+
+    const { data, error: requestError } = result;
     setSaving(false);
 
     if (requestError || !data) {
@@ -95,7 +109,14 @@ export function TasksScreen({
     }
 
     setError(null);
-    const { error: deleteError } = await supabase.from("tasks").delete().eq("id", id).eq("user_id", userId);
+    let deleteError: { message: string } | null = null;
+
+    try {
+      const result = await supabase.from("tasks").delete().eq("id", id).eq("user_id", userId);
+      deleteError = result.error;
+    } catch {
+      deleteError = { message: "Unable to delete task." };
+    }
 
     if (deleteError) {
       setError(deleteError.message);
@@ -118,13 +139,23 @@ export function TasksScreen({
     }
 
     setError(null);
-    const { data, error: updateError } = await supabase
-      .from("tasks")
-      .update({ status, updated_at: new Date().toISOString() })
-      .eq("id", task.id)
-      .eq("user_id", userId)
-      .select(taskSelect)
-      .single();
+    let data: unknown = null;
+    let updateError: { message: string } | null = null;
+
+    try {
+      const result = await supabase
+        .from("tasks")
+        .update({ status, updated_at: new Date().toISOString() })
+        .eq("id", task.id)
+        .eq("user_id", userId)
+        .select(taskSelect)
+        .single();
+
+      data = result.data;
+      updateError = result.error;
+    } catch {
+      updateError = { message: "Unable to update task status." };
+    }
 
     if (updateError || !data) {
       setError(updateError?.message ?? "Unable to update task status.");

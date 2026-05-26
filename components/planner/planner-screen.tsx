@@ -77,13 +77,21 @@ export function PlannerScreen({
     setSaving(true);
     setError(null);
 
-    const { error: insertError } = await supabase.from("daily_plans").insert({
-      user_id: userId,
-      energy_level: energy,
-      available_minutes: availableMinutes,
-      goals: goals.trim() || null,
-      blocks: nextBlocks,
-    });
+    let insertError: { message: string } | null = null;
+
+    try {
+      const result = await supabase.from("daily_plans").insert({
+        user_id: userId,
+        energy_level: energy,
+        available_minutes: availableMinutes,
+        goals: goals.trim() || null,
+        blocks: nextBlocks,
+      });
+
+      insertError = result.error;
+    } catch {
+      insertError = { message: "Unable to save plan." };
+    }
 
     setSaving(false);
 

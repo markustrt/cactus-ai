@@ -81,12 +81,16 @@ export function FocusScreen({
   }
 
   async function toggleFullscreen() {
-    if (!document.fullscreenElement) {
-      await document.documentElement.requestFullscreen?.();
-      return;
-    }
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen?.();
+        return;
+      }
 
-    await document.exitFullscreen?.();
+      await document.exitFullscreen?.();
+    } catch {
+      setError("Unable to change fullscreen mode.");
+    }
   }
 
   async function completeSession(fromTimer = false) {
@@ -105,16 +109,24 @@ export function FocusScreen({
     const endedAt = new Date().toISOString();
     const nextStreak = streak + 1;
 
-    const { error: sessionError } = await supabase.from("focus_sessions").insert({
-      user_id: userId,
-      task_id: selectedTask.id,
-      duration_minutes: duration,
-      completed: true,
-      ended_at: endedAt,
-    });
+    let sessionError: { message: string } | null = null;
 
-    if (!sessionError) {
-      await supabase.from("profiles").update({ streak_count: nextStreak, updated_at: endedAt }).eq("id", userId);
+    try {
+      const result = await supabase.from("focus_sessions").insert({
+        user_id: userId,
+        task_id: selectedTask.id,
+        duration_minutes: duration,
+        completed: true,
+        ended_at: endedAt,
+      });
+
+      sessionError = result.error;
+
+      if (!sessionError) {
+        await supabase.from("profiles").update({ streak_count: nextStreak, updated_at: endedAt }).eq("id", userId);
+      }
+    } catch {
+      sessionError = { message: "Unable to save focus session." };
     }
 
     setSaving(false);

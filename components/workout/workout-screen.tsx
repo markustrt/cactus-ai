@@ -59,17 +59,27 @@ export function WorkoutScreen({
     setSaving(true);
     setError(null);
 
-    const { data, error: insertError } = await supabase
-      .from("workouts")
-      .insert({
-        user_id: userId,
-        title: workout.title,
-        duration_minutes: workout.durationMinutes,
-        intensity: workout.intensity,
-        blocks: workout.blocks,
-      })
-      .select(workoutSelect)
-      .single();
+    let data: unknown = null;
+    let insertError: { message: string } | null = null;
+
+    try {
+      const result = await supabase
+        .from("workouts")
+        .insert({
+          user_id: userId,
+          title: workout.title,
+          duration_minutes: workout.durationMinutes,
+          intensity: workout.intensity,
+          blocks: workout.blocks,
+        })
+        .select(workoutSelect)
+        .single();
+
+      data = result.data;
+      insertError = result.error;
+    } catch {
+      insertError = { message: "Unable to save workout." };
+    }
 
     setSaving(false);
 

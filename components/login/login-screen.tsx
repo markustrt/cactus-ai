@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { ArrowLeft, KeyRound, LogIn, ShieldCheck } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { getSupabaseClient } from "@/lib/supabase/client";
+import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { getSupabaseConfig } from "@/lib/supabase/config";
 
 export function LoginScreen({
   nextPath = "/dashboard",
@@ -22,40 +23,50 @@ export function LoginScreen({
   const [supabaseAnonKey, setSupabaseAnonKey] = useState("");
   const [setupMessage, setSetupMessage] = useState<string | null>(null);
   const [setupSaving, setSetupSaving] = useState(false);
-  const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+  const [origin, setOrigin] = useState("");
+  const configured = isSupabaseConfigured();
+  const supabaseConfig = getSupabaseConfig();
+
+  useEffect(() => {
+    setOrigin(window.location.origin);
+  }, []);
 
   async function signInWithGoogle() {
-    const supabase = getSupabaseClient();
-    if (!supabase) {
-      setError("Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to enable Google login.");
-      return;
-    }
+    try {
+      const supabase = getSupabaseClient();
+      if (!supabase) {
+        setError("Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to enable Google login.");
+        return;
+      }
 
-    const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`;
-    const preflight = await fetch("/api/auth/google/preflight", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ redirectTo }),
-    });
-    const preflightResult = (await preflight.json().catch(() => ({}))) as { error?: string };
+      const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`;
+      const preflight = await fetch("/api/auth/google/preflight", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ redirectTo }),
+      });
+      const preflightResult = (await preflight.json().catch(() => ({}))) as { error?: string };
 
-    if (!preflight.ok) {
-      setError(
-        preflightResult.error ??
-          "Google login is not enabled in Supabase. Enable Auth -> Providers -> Google first.",
-      );
-      return;
-    }
+      if (!preflight.ok) {
+        setError(
+          preflightResult.error ??
+            "Google login is not enabled in Supabase. Enable Auth -> Providers -> Google first.",
+        );
+        return;
+      }
 
-    const { error: signInError } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo,
-      },
-    });
+      const { error: signInError } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo,
+        },
+      });
 
-    if (signInError) {
-      setError(signInError.message);
+      if (signInError) {
+        setError(signInError.message);
+      }
+    } catch {
+      setError("Unable to start Google login. Check the Supabase settings and try again.");
     }
   }
 
@@ -64,21 +75,25 @@ export function LoginScreen({
     setError(null);
     setSetupMessage(null);
 
-    const response = await fetch("/api/setup/supabase", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ supabaseUrl, supabaseAnonKey }),
-    });
-    const result = (await response.json().catch(() => ({}))) as { error?: string; message?: string };
+    try {
+      const response = await fetch("/api/setup/supabase", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ supabaseUrl, supabaseAnonKey }),
+      });
+      const result = (await response.json().catch(() => ({}))) as { error?: string; message?: string };
 
-    setSetupSaving(false);
+      if (!response.ok) {
+        setError(result.error ?? "Unable to save Supabase settings.");
+        return;
+      }
 
-    if (!response.ok) {
-      setError(result.error ?? "Unable to save Supabase settings.");
-      return;
+      setSetupMessage(result.message ?? "Supabase settings saved. Restart the local server, then reload login.");
+    } catch {
+      setError("Unable to save Supabase settings here. Add the environment variables in Vercel or .env.local.");
+    } finally {
+      setSetupSaving(false);
     }
-
-    setSetupMessage(result.message ?? "Supabase settings saved. Restart the local server, then reload login.");
   }
 
   return (
@@ -147,11 +162,11 @@ export function LoginScreen({
                 <div className="mt-3 space-y-1 text-rose-100/85">
                   <p>Supabase callback URL for Google:</p>
                   <code className="block break-all rounded-lg bg-black/25 p-2 text-xs">
-                    https://wcqvcohpochwxbruqfhp.supabase.co/auth/v1/callback
+                    {supabaseConfig ? `${supabaseConfig.url}/auth/v1/callback` : "https://your-project-ref.supabase.co/auth/v1/callback"}
                   </code>
                   <p>App redirect URL to allow in Supabase:</p>
                   <code className="block break-all rounded-lg bg-black/25 p-2 text-xs">
-                    http://127.0.0.1:3000/auth/callback
+                    {origin ? `${origin}/auth/callback` : "/auth/callback"}
                   </code>
                 </div>
               ) : null}

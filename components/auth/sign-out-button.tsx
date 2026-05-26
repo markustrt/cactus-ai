@@ -20,7 +20,7 @@ export function SignOutButton() {
     }
 
     setBusy(true);
-    await supabase.auth.signOut();
+    await supabase.auth.signOut().catch(() => null);
     router.replace("/login");
     router.refresh();
   }

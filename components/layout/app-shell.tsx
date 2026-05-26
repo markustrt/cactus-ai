@@ -27,11 +27,13 @@ export function AppShell({
   title,
   subtitle,
   action,
+  showSignOut = true,
 }: {
   children: ReactNode;
   title: string;
   subtitle?: string;
   action?: ReactNode;
+  showSignOut?: boolean;
 }) {
   const pathname = usePathname();
 
@@ -80,7 +82,7 @@ export function AppShell({
             </div>
             <div className="flex shrink-0 items-center gap-2">
               {action}
-              <SignOutButton />
+              {showSignOut ? <SignOutButton /> : null}
             </div>
           </div>
         </header>
