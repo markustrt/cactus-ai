@@ -16,7 +16,7 @@ export default async function PlannerPage() {
   const auth = await getAuthenticatedUser();
 
   if (!auth) {
-    return <AuthStateScreen title="AI Planner" subtitle="Generate a daily plan from your real tasks." nextPath="/planner" />;
+    redirect("/login?next=%2Fplanner");
   }
 
   const { supabase, user } = auth;

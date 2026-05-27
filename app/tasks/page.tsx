@@ -9,7 +9,7 @@ export default async function TasksPage() {
   const auth = await getAuthenticatedUser();
 
   if (!auth) {
-    return <AuthStateScreen title="Tasks" subtitle="Your real task database." nextPath="/tasks" />;
+    redirect("/login?next=%2Ftasks");
   }
 
   const { supabase, user } = auth;

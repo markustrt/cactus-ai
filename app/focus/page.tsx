@@ -9,7 +9,7 @@ export default async function FocusPage() {
   const auth = await getAuthenticatedUser();
 
   if (!auth) {
-    return <AuthStateScreen title="Focus Mode" subtitle="One real task, one timed block." nextPath="/focus" />;
+    redirect("/login?next=%2Ffocus");
   }
 
   const { supabase, user } = auth;

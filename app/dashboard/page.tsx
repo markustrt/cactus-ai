@@ -9,13 +9,7 @@ export default async function DashboardPage() {
   const auth = await getAuthenticatedUser();
 
   if (!auth) {
-    return (
-      <AuthStateScreen
-        title="Today Command"
-        subtitle="Your private performance workspace."
-        nextPath="/dashboard"
-      />
-    );
+    redirect("/login?next=%2Fdashboard");
   }
 
   const { supabase, user } = auth;

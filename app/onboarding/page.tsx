@@ -8,13 +8,7 @@ export default async function OnboardingPage() {
   const auth = await getAuthenticatedUser();
 
   if (!auth) {
-    return (
-      <AuthStateScreen
-        title="Setup"
-        subtitle="Set your operating baseline."
-        nextPath="/onboarding"
-      />
-    );
+    redirect("/login?next=%2Fonboarding");
   }
 
   const profile = await getOrCreateProfile(auth.user.id, auth.supabase, auth.user);

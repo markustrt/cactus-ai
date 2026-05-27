@@ -9,7 +9,7 @@ export default async function WorkoutPage() {
   const auth = await getAuthenticatedUser();
 
   if (!auth) {
-    return <AuthStateScreen title="Workout Generator" subtitle="Movement support from your profile baseline." nextPath="/workout" />;
+    redirect("/login?next=%2Fworkout");
   }
 
   const { supabase, user } = auth;
